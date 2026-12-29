@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="372" viewBox="0 0 1140 372" role="img" aria-labelledby="heading description">
+  <title id="heading">Приём SIB1 на нижнем краю канала LTE шириной 20 МГц</title>
+  <desc id="description">На несущей 2630 МГц гетеродин перестроен на 2627 МГц. При этом все 84 поднесущие блоков PRB с нулевого по шестой попали в окно приёма. Масштаб охватывает 18 МГц занятой полосы.</desc>
+  <defs>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <rect width="9" height="9" fill="#252e40"/>
+      <rect width="3" height="9" fill="#f3b455"/>
+    </pattern>
+  </defs>
+  <rect width="1140" height="372" fill="#0c1a2c" rx="18"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#f3f8ff">
+    <text x="34" y="52" font-weight="bold" font-size="29">Приём SIB1 на краю канала</text>
+    <text x="1106" y="51" font-size="21" fill="#6fe0d8" text-anchor="end">LTE B7  ·  2630 МГц  ·  100 RB</text>
+    <path d="M34 75 H1106" stroke="#30455b"/>
+    <g font-size="18" fill="#b9cddd">
+      <text x="34" y="110">Гетеродин</text>
+      <text x="564" y="110" text-anchor="middle">Занятая полоса 18 МГц</text>
+      <text x="1023" y="110" text-anchor="middle">PRB 0–6</text>
+    </g>
+    <!-- 38 px/MHz, from 2621 to 2639 MHz. The window is clipped to the LTE grid. -->
+    <path d="M222 122 V260 M336 122 V260 M450 122 V260 M564 122 V260 M678 122 V260 M792 122 V260 M906 122 V260" stroke="#39516a" fill="none" stroke-dasharray="4 4"/>
+    <g font-size="22" font-weight="bold">
+      <text x="34" y="161">2630 МГц</text>
+      <text x="34" y="233">2627 МГц</text>
+      <text x="1023" y="161" fill="#ffd68d" text-anchor="middle">0 / 84</text>
+      <text x="1023" y="233" fill="#80f2d5" text-anchor="middle">84 / 84</text>
+    </g>
+    <rect x="222" y="133" width="684" height="40" fill="#324762"/>
+    <rect x="288" y="133" width="554" height="40" fill="#158a93"/>
+    <rect x="222" y="133" width="48" height="40" fill="url(#hatch)" stroke="#f3b455" stroke-width="1.5"/>
+    <rect x="222" y="205" width="684" height="40" fill="#324762"/>
+    <rect x="222" y="205" width="506" height="40" fill="#158a93"/>
+    <rect x="222" y="205" width="48" height="40" fill="#ffd17c"/>
+    <path d="M564 128 V178 M450 200 V250" stroke="#fff" stroke-width="3"/>
+    <g font-size="18" fill="#c6d9e8" text-anchor="middle">
+      <text x="222" y="283">2621</text>
+      <text x="336" y="283">2624</text>
+      <text x="450" y="283">2627</text>
+      <text x="564" y="283">2630</text>
+      <text x="678" y="283">2633</text>
+      <text x="792" y="283">2636</text>
+      <text x="906" y="283">2639</text>
+      <text x="1023" y="283">МГц</text>
+    </g>
+    <path d="M34 302 H1106" stroke="#30455b"/>
+    <g font-size="18">
+      <rect x="36" y="326" width="27" height="19" fill="#158a93"/>
+      <text x="76" y="343">Окно приёма</text>
+      <rect x="285" y="326" width="27" height="19" fill="url(#hatch)" stroke="#f3b455"/>
+      <text x="325" y="343">SIB1 вне окна</text>
+      <rect x="550" y="326" width="27" height="19" fill="#ffd17c"/>
+      <text x="590" y="343">SIB1 в окне</text>
+      <path d="M817 324 V348" stroke="white" stroke-width="3"/>
+      <text x="836" y="343">Частота гетеродина</text>
+    </g>
+  </g>
+</svg>

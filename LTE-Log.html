@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ночной журнал · ESP32 LTE Clock</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#142d40;font:16px/1.53 system-ui,sans-serif}
+main{width:min(720px,94%);margin:7vh auto}header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px;font-weight:650}small,footer,#info{color:#506574;font-size:14px}
+header small{margin-left:auto;font-weight:400}.panel{padding:clamp(20px,5vw,40px);background:white;border-radius:20px;border:1px solid #dce5eb;box-shadow:0 12px 32px #14324508}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.16;letter-spacing:-.03em;margin:0 0 15px}
+p{margin:10px 0 18px}button,a{font:inherit;font-weight:650;cursor:pointer}button{border:none;background:#065d57;color:white;border-radius:10px;padding:12px 20px}
+button:disabled{opacity:.55;cursor:progress}button:hover{background:#064c48}a{color:#075b56}#message{font-weight:550;margin:20px 0 6px}
+#message[data-state=error]{color:#a53617}#message[data-state=ok]{color:#076b4e}
+#info{font-variant-numeric:tabular-nums}hr{border:none;border-top:1px solid #dbe5e8;margin:24px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}section{display:flex;flex-direction:column;justify-content:space-between;background:#eff5f5;border-radius:10px;padding:14px}
+b{font-size:23px;font-variant-numeric:tabular-nums}footer{margin-top:16px;justify-content:space-between}#retry{background:#365064}
+details{margin-top:22px;font-size:14px}summary{cursor:pointer}details p{margin-bottom:0}
+@media(max-width:500px){section{padding:8px}section small{font-size:12px}b{font-size:19px}}
+</style>
+<main>
+<header><svg width="37" height="37" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#065d57"/><path d="M5 19H10L13 12 17 26 21 8 25 19H31" fill="none" stroke="#bafddf" stroke-width="2.4" stroke-linejoin="round"/></svg> ESP32 LTE Clock <small>1.2.0 · USB 115200</small></header>
+<div class="panel">
+<h1>Ночной журнал приёма</h1>
+<p>Подключите ESP32 по USB и закройте монитор порта. Выберите порт платы. Когда проверка закончится, браузер сохранит журнал в файл TXT.</p>
+<div class="row"><button id="get">Выбрать порт и скачать</button><button id="retry" hidden>Остановить</button><a id="save" hidden>Скачать ещё раз</a></div>
+<div role="status" id="message">Ожидаю подключения</div>
+<div id="info">Данные обрабатываются на этом компьютере.</div>
+<hr>
+<div class="grid">
+<section><small>Строк журнала</small><b id="count">—</b></section>
+<section><small>Прочитано SIB1 B38</small><b id="b38">—</b></section>
+<section><small>Синхронизаций UTC</small><b id="sync">—</b></section>
+</div>
+<details><summary>Если плата не отвечает</summary><p>Откройте скачанный HTML в настольном Chrome или Edge. Проверьте кабель с передачей данных, порт и версию прошивки. Повторите подключение и один раз нажмите EN. Не отключайте плату во время передачи. Чтение сохраняет журнал на плате.</p></details>
+</div>
+<footer><span>ESP32-WROOM-32</span><span>Локально · без интернета</span></footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function statusText(message,info,state=''){
+  el('message').textContent=message; el('message').dataset.state=state;
+  el('info').textContent=info;
+}
+function crc32(data){
+  let s=-1;
+  for(const b of data){
+    s^=b;
+    for(let i=0;i<8;i++)s=(s>>>1)^((s&1)?0xedb88320:0);
+  }
+  return ((~s)>>>0).toString(16).padStart(8,'0').toUpperCase();
+}
+let link='';
+function verify(rows,head,tail){
+  const payload=rows.join('');
+  const bytes=new TextEncoder().encode(payload);
+  const match=tail.match(/^\[LOG_END\] bytes=(\d+) lines=(\d+) crc32=([\dA-F]{8}) bad=(\d+)$/);
+  if(!match||+match[1]!==bytes.length||+match[2]!==rows.length||match[3]!==crc32(bytes))
+    throw Error('Передача прервалась или контрольная сумма не совпала. Повторите чтение.');
+  if(!rows.length)throw Error('В памяти пока нет записей. Дайте плате поработать и повторите чтение.');
+  const packet=head+'\n'+payload+tail+'\n';
+  if(link)URL.revokeObjectURL(link);
+  link=URL.createObjectURL(new Blob([packet],{type:'text/plain;charset=utf-8'}));
+  const file=el('save');
+  file.href=link;
+  file.download='LTE-Clock-'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt';
+  file.hidden=false;
+  el('count').textContent=rows.length.toLocaleString('ru');
+  el('b38').textContent=rows.filter(s=>s.startsWith('[SIB1] B38 ')).length;
+  el('sync').textContent=rows.filter(s=>s.startsWith('[SYNC_OK]')).length;
+  let notes=[];
+  if(head.includes('wrapped=1'))notes.push('Кольцо переполнено, самые старые записи заменены.');
+  if(+match[4]||!/errors=0$/.test(head))notes.push('Флеш-память сообщила о пропусках.');
+  statusText(notes.length?'Файл получен с предупреждением':'Журнал проверен и сохранён',
+    [bytes.length.toLocaleString('ru')+' байт · CRC32 '+match[3]+'.',...notes].join(' '),notes.length?'error':'ok');
+  file.click();
+}
+async function receive(){
+  let port,reader,writer,timer,head='',stop='',pending='',rows=[],last=Date.now(),requested=0;
+  let decoder=new TextDecoder();
+  const button=el('get'),cancel=el('retry');
+  button.disabled=true;el('save').hidden=true;
+  for(const id of ['count','b38','sync'])el(id).textContent='—';
+  try{
+    port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200,bufferSize:65536,flowControl:'none'});
+    reader=port.readable.getReader();writer=port.writable.getWriter();
+    statusText('Плата подключена','Ожидаю начала журнала…');
+    cancel.hidden=false;
+    const abort=msg=>{stop=msg;reader.cancel().catch(()=>{});};
+    cancel.onclick=()=>abort('Чтение остановлено.');
+    last=Date.now();
+    timer=setInterval(()=>{
+      if(Date.now()-last>30000){abort('Нет ответа от платы. Проверьте порт и версию прошивки.');return;}
+      if(!head&&Date.now()-requested>3200){
+        requested=Date.now();
+        writer.write(new Uint8Array([5])).catch(()=>abort('Ошибка записи в порт.'));
+      }
+    },350);
+    let received=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)throw Error(stop||'Связь с платой прервалась.');
+      pending+=decoder.decode(value,{stream:true});
+      if(pending.length>131072)throw Error('Неверный формат ответа.');
+      let at;
+      while((at=pending.indexOf('\n'))!==-1){
+        const row=pending.slice(0,at).replace(/\r$/,'');pending=pending.slice(at+1);
+        if(/^\[LOG_BEGIN\] v=1 seq=\d+ wrapped=[01] errors=\d+$/.test(row)){
+          head=row;rows=[];received=0;last=Date.now();
+        }else if(head&&row.startsWith('[LOG_END]')){verify(rows,head,row);return;}
+        else if(head){
+          last=Date.now();rows.push(row+'\n');received+=row.length+1;
+          if(received>3200000||rows.length>300000)throw Error('Превышен размер журнала.');
+          if(rows.length%25===1)statusText('Получаю журнал…',rows.length.toLocaleString('ru')+' строк. Оставьте плату подключённой.');
+        }
+      }
+    }
+  }catch(e){
+    statusText(e.name==='NotFoundError'?'Порт не выбран':'Не удалось сохранить журнал',e.message,'error');
+  }finally{
+    clearInterval(timer);cancel.hidden=true;
+    if(reader){try{await reader.cancel();}catch{}reader.releaseLock();}
+    if(writer)writer.releaseLock();
+    if(port)try{await port.close();}catch{}
+    button.disabled=false;
+  }
+}
+if(!navigator.serial){
+  el('get').hidden=true;
+  statusText('Нужен браузер с Web Serial','Откройте этот файл в настольном Chrome или Edge.','error');
+}else el('get').onclick=receive;
+</script></html>

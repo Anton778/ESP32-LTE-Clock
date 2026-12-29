@@ -1,0 +1,54 @@
+{
+  "name": "ESP32-LTE-Clock",
+  "version": "1.2.0",
+  "description": "Passive LTE FDD and B38 TDD cell scanner and UTC clock for classic ESP32. Receives public system information with the onboard radio. Fork of aobeidat85/ESP32-LTE-Clock.",
+  "keywords": [
+    "esp32",
+    "lte",
+    "utc",
+    "clock",
+    "sdr"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Anton778/ESP32-LTE-Clock.git"
+  },
+  "authors": [
+    {
+      "name": "aobeidat85",
+      "url": "https://github.com/aobeidat85",
+      "maintainer": false
+    },
+    {
+      "name": "Anton778",
+      "url": "https://github.com/Anton778",
+      "maintainer": true
+    }
+  ],
+  "license": "GPL-3.0-only",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "headers": "Esp32LteClock.h",
+  "build": {
+    "extraScript": "tools/platformio.py",
+    "srcFilter": [
+      "+<*>",
+      "-<main.cpp>"
+    ]
+  },
+  "export": {
+    "include": [
+      "src",
+      "tools/platformio.py",
+      "extras/sram_guard.ld",
+      "examples",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "README.md",
+      "library.json",
+      "library.properties",
+      "docs",
+      "tests/reference/vendor/LICENSE-estevez-MIT.txt"
+    ]
+  }
+}
